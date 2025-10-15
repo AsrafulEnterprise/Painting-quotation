@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Asraful Enterprise — Painting Quotation</title>
+  <style>
+    :root{--accent:#0b5ed7;--muted:#666}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans Bengali",Arial;margin:0;padding:12px;background:#f6f7fb;color:#111}
+    .container{max-width:900px;margin:6px auto;background:#fff;border-radius:8px;padding:14px;box-shadow:0 6px 20px rgba(0,0,0,0.06)}
+    header{display:flex;gap:12px;align-items:center;border-bottom:2px solid #eee;padding-bottom:12px;margin-bottom:10px}
+    .logo-preview{width:84px;height:84px;border-radius:6px;border:1px dashed #ddd;display:flex;align-items:center;justify-content:center;background:#fafafa;overflow:hidden}
+    .logo-preview img{max-width:100%;max-height:100%}
+    .hdr-text h1{margin:0;font-size:20px;letter-spacing:1px}
+    .hdr-text p{margin:2px 0;color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    input, select, textarea, button{font-family:inherit}
+    .form-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .form-row .field{flex:1;min-width:140px}
+    input[type="text"], input[type="number"], select, textarea{padding:8px;border-radius:6px;border:1px solid #ddd;width:100%;box-sizing:border-box}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border:1px solid #eee;text-align:left;font-size:14px}
+    th{background:#fafbfd;color:#222}
+    .right{text-align:right}
+    .muted{color:var(--muted);font-size:13px}
+    .totals{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+    .totals .line{width:320px;display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:#f8f9fb}
+    .btn{padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+    .btn.secondary{background:#6c757d}
+    .small{padding:6px 8px;font-size:14px}
+    .add-row{margin-top:8px}
+    @media(max-width:640px){
+      .hdr-text h1{font-size:18px}
+      .logo-preview{width:64px;height:64px}
+      .totals .line{width:100%}
+    }
+  </style>
+  <!-- html2pdf CDN for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <div class="container" id="quotation-area">
+    <header>
+      <div class="logo-preview" id="logoBox">
+        <span class="muted">Logo</span>
+      </div>
+      <div style="flex:1" class="hdr-text">
+        <h1>ASRAFUL ENTERPRISE</h1>
+        <p>All kinds of Painting & General Order Supplier</p>
+        <p class="muted" id="company-contact">Khamar Nowbad, P.O+P.S–Shasan, North 24 Parganas, 743423 · Mob: 9051851640 · Email: asraful919@gmail.com</p>
+      </div>
+      <div style="width:160px;text-align:right">
+        <div class="muted">No:</div>
+        <div id="quoteNo" style="font-weight:600">Q-<span id="qnum">001</span></div>
+        <div class="muted" style="margin-top:8px">Date:</div>
+        <div id="qdate" style="font-weight:600"></div>
+      </div>
+    </header>
+
+    <!-- Logo upload & company edit -->
+    <div class="controls">
+      <div style="display:flex;gap:8px;align-items:center">
+        <label class="small">Upload Logo</label>
+        <input type="file" id="logoInput" accept="image/*" />
+      </div>
+      <div style="flex:1;display:flex;gap:8px">
+        <input id="companyName" placeholder="Company name (editable)" value="ASRAFUL ENTERPRISE" />
+        <input id="companyContact" placeholder="Contact line" value="Khamar Nowbad, P.O+P.S–Shasan, North 24 Parganas, 743423 · Mob: 9051851640 · Email: asraful919@gmail.com" />
+      </div>
+    </div>
+
+    <!-- Customer info -->
+    <div style="border:1px solid #f0f0f0;padding:10px;border-radius:8px;margin-top:8px">
+      <div class="form-row">
+        <div class="field"><input id="customerName" placeholder="Customer Name" /></div>
+        <div class="field"><input id="customerAddr" placeholder="Customer Address" /></div>
+        <div style="width:160px"><input id="estDate" type="date" /></div>
+      </div>
+    </div>
+
+    <!-- Items table -->
+    <div style="margin-top:10px">
+      <table id="itemsTable">
+        <thead>
+          <tr>
+            <th style="width:28%">Room / Area</th>
+            <th style="width:22%">Paint Type</th>
+            <th style="width:12%">Sqft</th>
+            <th style="width:14%">Rate (₹/Sqft)</th>
+            <th style="width:14%">Amount (₹)</th>
+            <th style="width:10%">Action</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody">
+          <!-- rows here -->
+        </tbody>
+      </table>
+      <div class="add-row">
+        <button class="btn small" onclick="addRow()">+ Add Row</button>
+        <button class="btn secondary small" onclick="clearRows()">Clear All</button>
+      </div>
+    </div>
+
+    <!-- Discount controls -->
+    <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="radio" name="discountType" id="noDisc" value="none" checked onchange="updateDiscountMode()" />
+        <label for="noDisc" class="muted">No Discount</label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="radio" name="discountType" id="percDisc" value="percent" onchange="updateDiscountMode()" />
+        <label for="percDisc" class="muted">Discount (%)</label>
+        <input id="discPercent" type="number" min="0" max="100" placeholder="e.g. 10" style="width:90px;display:none" oninput="recalc()" />
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="radio" name="discountType" id="flatDisc" value="flat" onchange="updateDiscountMode()" />
+        <label for="flatDisc" class="muted">Discount (₹)</label>
+        <input id="discFlat" type="number" min="0" placeholder="e.g. 500" style="width:120px;display:none" oninput="recalc()" />
+      </div>
+    </div>
+
+    <!-- Totals -->
+    <div class="totals">
+      <div class="line"><div class="muted">Subtotal</div><div id="subtotal">₹0.00</div></div>
+      <div class="line"><div class="muted">Discount</div><div id="discountVal">₹0.00</div></div>
+      <div class="line" style="font-weight:700;background:#eef6ff"><div>Grand Total</div><div id="grandTotal">₹0.00</div></div>
+    </div>
+
+    <!-- Notes and actions -->
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <textarea id="notes" placeholder="Notes (e.g. paint brand, labour/material split, start/end date)..." style="flex:1;min-height:56px;padding:8px;border-radius:6px;border:1px solid #eee"></textarea>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn" onclick="downloadPDF()">Download PDF</button>
+        <button class="btn secondary" onclick="resetForm()">Reset Form</button>
+      </div>
+    </div>
+
+    <p style="margin-top:10px;color:var(--muted);font-size:13px">Note: This quotation excludes GST (as requested).</p>
+  </div>
+
+<script>
+  // --- Utilities for precise currency math ---
+  function toNum(v){ let n = parseFloat(v); return isNaN(n)?0:n; }
+  function fmt(v){ return "₹" + Number(v).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+  // set date and quote no
+  (function init(){
+    const d = new Date();
+    document.getElementById('qdate').textContent = d.toLocaleDateString('en-GB');
+    document.getElementById('estDate').valueAsDate = d;
+    // simple auto-increment based on localStorage
+    let c = localStorage.getItem('asraful_qnum') || '1';
+    let n = parseInt(c,10);
+    if(isNaN(n)) n = 1;
+    document.getElementById('qnum').textContent = String(n).padStart(3,'0');
+  })();
+
+  // Logo upload preview
+  document.getElementById('logoInput').addEventListener('change', function(ev){
+    const f = ev.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      const box = document.getElementById('logoBox');
+      box.innerHTML = '';
+      box.appendChild(img);
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // Company name/contact edits
+  document.getElementById('companyName').addEventListener('input', e=>{
+    document.querySelector('.hdr-text h1').textContent = e.target.value || 'ASRAFUL ENTERPRISE';
+  });
+  document.getElementById('companyContact').addEventListener('input', e=>{
+    document.getElementById('company-contact').textContent = e.target.value || '';
+  });
+
+  // Items handling
+  function addRow(room='', paint='', sqft='', rate=''){
+    const tbody = document.getElementById('itemsBody');
+    const tr = document.createElement('tr');
+
+    tr.innerHTML = `
+      <td><input class="inp room" placeholder="e.g. Bedroom" value="${room}" /></td>
+      <td><input class="inp paint" placeholder="e.g. Plastic Paint" value="${paint}" /></td>
+      <td><input class="inp sqft" type="number" min="0" step="0.01" value="${sqft}" /></td>
+      <td><input class="inp rate" type="number" min="0" step="0.01" value="${rate}" /></td>
+      <td class="right amountCell">₹0.00</td>
+      <td class="right"><button class="small" onclick="removeRow(this)">Remove</button></td>
+    `;
+    tbody.appendChild(tr);
+
+    // attach listeners
+    const qtyInput = tr.querySelector('.sqft');
+    const rateInput = tr.querySelector('.rate');
+    qtyInput.addEventListener('input', recalc);
+    rateInput.addEventListener('input', recalc);
+    recalc();
+  }
+
+  function removeRow(btn){
+    const tr = btn.closest('tr');
+    tr.parentElement.removeChild(tr);
+    recalc();
+  }
+
+  function clearRows(){
+    document.getElementById('itemsBody').innerHTML = '';
+    recalc();
+  }
+
+  // discount mode
+  function updateDiscountMode(){
+    const mode = document.querySelector('input[name="discountType"]:checked').value;
+    document.getElementById('discPercent').style.display = (mode==='percent') ? 'inline-block' : 'none';
+    document.getElementById('discFlat').style.display = (mode==='flat') ? 'inline-block' : 'none';
+    recalc();
+  }
+
+  // recalc totals
+  function recalc(){
+    const rows = Array.from(document.querySelectorAll('#itemsBody tr'));
+    let subtotal = 0;
+    rows.forEach(r=>{
+      const sqft = toNum(r.querySelector('.sqft').value);
+      const rate = toNum(r.querySelector('.rate').value);
+      // amount = sqft * rate (digit-by-digit)
+      const amt = Number((sqft * rate).toFixed(2));
+      subtotal += amt;
+      r.querySelector('.amountCell').textContent = fmt(amt);
+    });
+
+    // discount
+    let discount = 0;
+    const mode = document.querySelector('input[name="discountType"]:checked')?.value || 'none';
+    if(mode === 'percent'){
+      const pct = toNum(document.getElementById('discPercent').value);
+      discount = Number(((subtotal * pct) / 100).toFixed(2));
+    } else if(mode === 'flat'){
+      discount = toNum(document.getElementById('discFlat').value);
+      discount = Number(discount.toFixed(2));
+      // ensure discount does not exceed subtotal
+      if(discount > subtotal) discount = subtotal;
+    }
+
+    const grand = Number((subtotal - discount).toFixed(2));
+
+    document.getElementById('subtotal').textContent = fmt(subtotal);
+    document.getElementById('discountVal').textContent = fmt(discount);
+    document.getElementById('grandTotal').textContent = fmt(grand);
+  }
+
+  // initial row
+  addRow('Living Room','Royal Emulsion',200,30);
+  addRow('Bedroom','Plastic Emulsion',150,22);
+
+  // download PDF
+  function downloadPDF(){
+    // update company/contact fields into header
+    const cust = document.getElementById('customerName').value || '';
+    const addr = document.getElementById('customerAddr').value || '';
+    const notes = document.getElementById('notes').value || '';
+    // temporarily expand style for PDF clarity
+    const opt = {
+      margin:       10,
+      filename:     `${document.getElementById('qnum').textContent}_quotation.pdf`,
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    const element = document.getElementById('quotation-area');
+
+    // small pre-fill: add customer/notes into area visually for PDF if needed (they are already in DOM)
+    html2pdf().set(opt).from(element).save().then(()=>{
+      // increment quote no in localStorage
+      let n = parseInt(localStorage.getItem('asraful_qnum') || '1',10);
+      n = n + 1;
+      localStorage.setItem('asraful_qnum', String(n));
+      document.getElementById('qnum').textContent = String(n).padStart(3,'0');
+    });
+  }
+
+  function resetForm(){
+    if(!confirm('আপনি কি কনফার্ম — ফর্ম রিসেট করবেন?')) return;
+    document.getElementById('customerName').value='';
+    document.getElementById('customerAddr').value='';
+    document.getElementById('notes').value='';
+    clearRows();
+    addRow();
+    recalc();
+  }
+
+  // make sure recalc on load
+  window.addEventListener('load', recalc);
+</script>
+</body>
+</html>
